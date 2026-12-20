@@ -22,11 +22,78 @@ body{font-family:'Porsche Next','Noto Sans JP',Arial,sans-serif;background:radia
 <header class="top"><div class="brand"><div class="logo">よ</div><div>よりみち掲示板<small>YORIMICHI COMMUNITY</small></div></div><div class="online"><i></i>みんなの交流スペース</div></header>
 <main class="wrap"><section class="hero"><div><div class="eyebrow">COMMUNITY BOARD</div><h1>今日のこと、話してみよう。</h1><p>ちょっとした発見も、聞いてみたいことも。気軽に書き込んでください。</p></div><div class="date" id="today"></div></section>
 <div class="layout"><section class="panel"><div class="toolbar"><label class="search"><span>⌕</span><input id="search" type="search" placeholder="投稿を検索..."></label><select class="sort" id="sort"><option value="new">新着順</option><option value="popular">いいね順</option></select></div><nav class="tabs" id="tabs"></nav><div class="count" id="count"></div><div class="posts" id="posts"></div></section>
-<aside class="sidebar"><section class="side-card compose"><div class="compose-title"><h3>新しい投稿</h3><span>みんなにシェア</span></div><form id="form"><div class="form-grid"><div class="field"><label for="name">ニックネーム</label><input id="name" maxlength="24" placeholder="なまえ" value="ゲスト"></div><div class="field"><label for="category">カテゴリ</label><select id="category"><option>雑談</option><option>質問</option><option>お知らせ</option><option>日常</option></select></div><div class="field"><label for="title">タイトル</label><input id="title" maxlength="60" placeholder="どんなことを書きますか？" required></div><div class="field"><label for="body">本文</label><textarea id="body" maxlength="600" placeholder="気軽に書いてみましょう..." required></textarea></div></div><button class="submit">投稿する　↗</button><p class="hint">投稿はこのブラウザに保存されます</p></form></section>
-<section class="side-card welcome"><h3>ここは、みんなの場所。</h3><p>好きなことを話したり、誰かの投稿に共感したり。ゆっくり過ごしていってください。</p></section><section class="side-card rules"><h3>気持ちよく使うために</h3><div class="rule"><b>✳</b><span>相手を思いやる言葉を使いましょう</span></div><div class="rule"><b>✳</b><span>個人情報は書き込まないでください</span></div><div class="rule"><b>✳</b><span>みんなが安心できる場所にしましょう</span></div></section><div class="footer">よりみち掲示板 · ブラウザ内保存</div></aside></div></main><div class="toast" id="toast"></div>
-<script>
-const seed=[{id:'s1',name:'みどり',category:'日常',title:'近所の公園で、桜が咲きはじめていました 🌸',body:'まだほんの少しだけど、春が近づいている感じがしてうれしい。みなさんの町はどうですか？',time:Date.now()-1000*60*18,likes:8,replies:[{name:'はる',text:'こちらも咲きはじめました！春ですね 🌷'}]},{id:'s2',name:'こはる',category:'質問',title:'おいしい紅茶のお店を探しています',body:'ゆっくり本を読めるような、落ち着いた雰囲気のお店が知りたいです。おすすめありますか？',time:Date.now()-1000*60*60*2,likes:5,replies:[]},{id:'s3',name:'散歩好き',category:'雑談',title:'最近、朝の散歩をはじめました',body:'最初は眠かったけれど、歩いているうちに頭がすっきりしてきます。小さな楽しみが増えました。',time:Date.now()-1000*60*60*5,likes:12,replies:[]},{id:'s4',name:'運営',category:'お知らせ',title:'よりみち掲示板へようこそ！',body:'ここでは日々のちょっとした出来事や、みんなに聞いてみたいことなどを自由に投稿できます。のんびり楽しんでくださいね。',time:Date.now()-1000*60*60*24,likes:3,replies:[]}];
-const cats=['すべて','雑談','質問','日常','お知らせ'];let active='すべて';let data;try{data=JSON.parse(localStorage.getItem('yorimichi-posts'))||seed}catch{data=seed}let likes={};try{likes=JSON.parse(localStorage.getItem('yorimichi-likes'))||{}}catch{};const $=s=>document.querySelector(s);const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));function save(){localStorage.setItem('yorimichi-posts',JSON.stringify(data));localStorage.setItem('yorimichi-likes',JSON.stringify(likes))}function ago(t){let m=Math.max(1,Math.floor((Date.now()-t)/60000));if(m<60)return m+'分前';let h=Math.floor(m/60);if(h<24)return h+'時間前';return Math.floor(h/24)+'日前'}function toast(s){let x=$('#toast');x.textContent=s;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),1900)}
-function render(){let q=$('#search').value.trim().toLowerCase(),list=data.filter(p=>(active==='すべて'||p.category===active)&&(!q||(p.title+' '+p.body+' '+p.name).toLowerCase().includes(q)));if($('#sort').value==='popular')list.sort((a,b)=>b.likes-a.likes);else list.sort((a,b)=>b.time-a.time);$('#tabs').innerHTML=cats.map(c=>`<button class="tab ${active===c?'active':''}" data-cat="${c}">${c}</button>`).join('');$('#count').textContent=`${list.length} 件の投稿`;$('#posts').innerHTML=list.length?list.map(p=>`<article class="post"><div class="post-head"><div class="avatar ${p.category==='質問'?'blue':p.category==='雑談'?'coral':''}">${esc((p.name||'?')[0])}</div><span class="author">${esc(p.name)}</span><span class="time">${ago(p.time)}</span><span class="category ${esc(p.category)}">${esc(p.category)}</span></div><h2>${esc(p.title)}</h2><div class="body">${esc(p.body)}</div><div class="actions"><button class="action ${likes[p.id]?'liked':''}" data-like="${p.id}">${likes[p.id]?'♥':'♡'} いいね ${p.likes}</button><button class="action" data-reply="${p.id}">☷ 返信 ${p.replies.length}</button>${p.id.startsWith('u')?`<button class="action" data-delete="${p.id}">削除</button>`:''}</div>${p.replies.map(r=>`<div class="replies"><b>${esc(r.name)}</b>　${esc(r.text)}</div>`).join('')}<form class="reply-form" data-replyform="${p.id}"><input maxlength="200" placeholder="返信を書く..." required><button>送信</button></form></article>`).join(''):`<div class="empty"><b>投稿が見つかりませんでした</b>検索条件を変えてみてください。</div>`}
-$('#tabs').onclick=e=>{if(e.target.dataset.cat){active=e.target.dataset.cat;render()}};$('#search').oninput=render;$('#sort').onchange=render;$('#posts').onclick=e=>{let id=e.target.dataset.like;if(id){let p=data.find(x=>x.id===id);p.likes=Math.max(0,p.likes+(likes[id]?-1:1));likes[id]=!likes[id];save();render();return}id=e.target.dataset.reply;if(id){$(`[data-replyform="${id}"]`)?.classList.toggle('show');return}id=e.target.dataset.delete;if(id){data=data.filter(x=>x.id!==id);save();render();toast('投稿を削除しました')}};$('#posts').onsubmit=e=>{if(!e.target.matches('.reply-form'))return;e.preventDefault();let p=data.find(x=>x.id===e.target.dataset.replyform);p.replies.push({name:$('#name').value.trim()||'ゲスト',text:e.target.querySelector('input').value.trim()});save();render();toast('返信しました')};$('#form').onsubmit=e=>{e.preventDefault();let name=$('#name').value.trim()||'ゲスト',title=$('#title').value.trim(),body=$('#body').value.trim();if(!title||!body)return;data.unshift({id:'u'+Date.now(),name,category:$('#category').value,title,body,time:Date.now(),likes:0,replies:[]});save();$('#title').value='';$('#body').value='';active='すべて';render();toast('投稿しました！')};$('#today').textContent=new Intl.DateTimeFormat('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'short'}).format(new Date());render();
+<aside class="sidebar"><section class="side-card compose"><div class="compose-title"><h3>新しい投稿</h3><span>みんなにシェア</span></div><form id="form"><div class="form-grid"><div class="field"><label for="name">ニックネーム</label><input id="name" maxlength="24" placeholder="なまえ" value="ゲスト"></div><div class="field"><label for="category">カテゴリ</label><select id="category"><option>雑談</option><option>質問</option><option>お知らせ</option><option>日常</option></select></div><div class="field"><label for="title">タイトル</label><input id="title" maxlength="60" placeholder="どんなことを書きますか？" required></div><div class="field"><label for="body">本文</label><textarea id="body" maxlength="600" placeholder="気軽に書いてみましょう..." required></textarea></div></div><button class="submit">投稿する　↗</button><p class="hint">投稿は共有データベースに保存されます</p></form></section>
+<section class="side-card welcome"><h3>ここは、みんなの場所。</h3><p>好きなことを話したり、誰かの投稿に共感したり。ゆっくり過ごしていってください。</p></section><section class="side-card rules"><h3>気持ちよく使うために</h3><div class="rule"><b>✳</b><span>相手を思いやる言葉を使いましょう</span></div><div class="rule"><b>✳</b><span>個人情報は書き込まないでください</span></div><div class="rule"><b>✳</b><span>みんなが安心できる場所にしましょう</span></div></section><div class="footer">よりみち掲示板 · Supabase</div></aside></div></main><div class="toast" id="toast"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+const SUPABASE_URL = 'https://famzakvemajblgocbhor.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_4FLJcpXC5zYvn4m_dzNjHw_lLQ9OHbj';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cats = ['すべて','雑談','質問','日常','お知らせ'];
+let active = 'すべて', data = [], liked = new Set(), user = null, client, busy = false, loaded = false;
+function toast(s) { const x=$('#toast'); x.textContent=s; x.classList.add('show'); clearTimeout(toast.timer); toast.timer=setTimeout(()=>x.classList.remove('show'),3500); }
+function ago(t) { const m=Math.max(1,Math.floor((Date.now()-new Date(t).getTime())/60000)); if(m<60)return m+'分前'; const h=Math.floor(m/60); return h<24?h+'時間前':Math.floor(h/24)+'日前'; }
+function render() {
+  const q=$('#search').value.trim().toLowerCase();
+  const list=data.filter(p=>(active==='すべて'||p.category===active)&&(!q||(p.title+' '+p.body+' '+p.name).toLowerCase().includes(q)));
+  list.sort($('#sort').value==='popular'?(a,b)=>b.likes_count-a.likes_count||new Date(b.created_at)-new Date(a.created_at):(a,b)=>new Date(b.created_at)-new Date(a.created_at));
+  $('#tabs').innerHTML=cats.map(c=>`<button class="tab ${active===c?'active':''}" data-cat="${c}">${c}</button>`).join('');
+  $('#count').textContent=loaded?`${list.length} 件の投稿`:'読み込み中…';
+  $('#posts').innerHTML=list.length?list.map(p=>{
+    const replies=(p.yorimichi_replies||[]).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
+    return `<article class="post"><div class="post-head"><div class="avatar">${esc((p.name||'?')[0])}</div><span class="author">${esc(p.name)}</span><span class="time">${ago(p.created_at)}</span><span class="category">${esc(p.category)}</span></div><h2>${esc(p.title)}</h2><div class="body">${esc(p.body)}</div><div class="actions"><button class="action ${liked.has(p.id)?'liked':''}" data-like="${p.id}">${liked.has(p.id)?'♥':'♡'} いいね ${p.likes_count}</button><button class="action" data-reply="${p.id}">☷ 返信 ${replies.length}</button>${user&&p.owner_id===user.id?`<button class="action" data-delete="${p.id}">削除</button>`:''}</div>${replies.map(r=>`<div class="replies"><b>${esc(r.name)}</b>　${esc(r.body)}</div>`).join('')}<form class="reply-form" data-replyform="${p.id}"><input maxlength="200" placeholder="返信を書く..." required><button>送信</button></form></article>`;
+  }).join(''):(loaded?'<div class="empty"><b>投稿が見つかりませんでした</b>新しい投稿を書くか、検索条件を変えてください。</div>':'');
+}
+async function check(result) { if(result.error)throw result.error; return result.data; }
+async function load() {
+  const posts=await check(await client.from('yorimichi_posts').select('id,owner_id,name,category,title,body,likes_count,created_at,yorimichi_replies(id,name,body,created_at)').order('created_at',{ascending:false}).limit(100));
+  let mine=[];
+  if(user)mine=await check(await client.from('yorimichi_likes').select('post_id').eq('owner_id',user.id));
+  data=posts; liked=new Set(mine.map(x=>x.post_id)); loaded=true; render();
+}
+let signing;
+async function ensureUser() {
+  if(user)return user;
+  if(!signing)signing=client.auth.signInAnonymously().then(r=>{if(r.error)throw r.error; user=r.data.user; return user;}).finally(()=>{signing=null});
+  return await signing;
+}
+async function run(fn) {
+  if(busy)return; busy=true;
+  try { await fn(); } catch(e) { console.error(e); toast(e.message||'通信に失敗しました。もう一度お試しください。'); }
+  finally { busy=false; }
+}
+$('#tabs').onclick=e=>{if(e.target.dataset.cat){active=e.target.dataset.cat;render()}};
+$('#search').oninput=render; $('#sort').onchange=render;
+$('#posts').onclick=e=>{
+  let id=e.target.dataset.reply;
+  if(id){$(`[data-replyform="${id}"]`)?.classList.toggle('show');return;}
+  id=e.target.dataset.like;
+  if(id){run(async()=>{await ensureUser(); if(liked.has(id))await check(await client.from('yorimichi_likes').delete().eq('post_id',id).eq('owner_id',user.id)); else await check(await client.from('yorimichi_likes').insert({post_id:id})); await load();});return;}
+  id=e.target.dataset.delete;
+  if(id&&confirm('この投稿と返信を削除しますか？'))run(async()=>{await check(await client.from('yorimichi_posts').delete().eq('id',id).eq('owner_id',user.id));await load();toast('投稿を削除しました');});
+};
+$('#posts').onsubmit=e=>{
+  if(!e.target.matches('.reply-form'))return; e.preventDefault();
+  const post_id=e.target.dataset.replyform, body=e.target.querySelector('input').value.trim(), name=$('#name').value.trim()||'ゲスト';
+  if(!body)return;
+  run(async()=>{await ensureUser();await check(await client.from('yorimichi_replies').insert({post_id,name,body}));await load();toast('返信しました');});
+};
+$('#form').onsubmit=e=>{
+  e.preventDefault(); const name=$('#name').value.trim()||'ゲスト', category=$('#category').value, title=$('#title').value.trim(), body=$('#body').value.trim();
+  if(!title||!body)return;
+  run(async()=>{await ensureUser();await check(await client.from('yorimichi_posts').insert({name,category,title,body}));$('#title').value='';$('#body').value='';active='すべて';$('#search').value='';await load();toast('投稿しました');});
+};
+$('#today').textContent=new Intl.DateTimeFormat('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'short'}).format(new Date());
+render();
+(async()=>{
+  try {
+    if(!window.supabase)throw new Error('Supabaseライブラリを読み込めませんでした。');
+    client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+    const session=await check(await client.auth.getSession()); user=session.session?.user||null;
+    await load();
+    setInterval(()=>{if(!document.hidden&&!busy)run(load)},30000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!busy)run(load)});
+  } catch(e) { $('#count').textContent='接続できませんでした'; $('#posts').innerHTML='<div class="empty">通信を確認してページを再読み込みしてください。</div>'; console.error(e); }
+})();
+
 </script></body></html>
